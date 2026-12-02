@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-sankey@0.12.3/dist/d3-sankey.min.js"></script>
 <style>
 :root{
   --text-xs:clamp(.75rem,.7rem + .25vw,.875rem);--text-sm:clamp(.875rem,.8rem + .35vw,1rem);
@@ -108,6 +109,16 @@ td.num{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
 .sun-key li{display:flex;align-items:center;gap:var(--space-2)}
 .sun-key i{width:14px;height:14px;border-radius:3px;display:inline-block;flex:none}
 .sun-tip{position:fixed;pointer-events:none;background:#1f2a2e;color:#fff;font-size:var(--text-xs);padding:var(--space-2) var(--space-3);border-radius:6px;z-index:50;opacity:0;transition:opacity .1s;max-width:260px}
+.matrix-summary{margin:0 0 var(--space-4);padding:var(--space-3) var(--space-4);background:var(--primary-soft);border-radius:8px;font-size:var(--text-sm)}
+.matrix-cell{font-weight:600}
+.matrix-cell small{display:block;font-size:10px;font-weight:400;opacity:.8}
+.sankeybox{height:940px;overflow-x:auto;overflow-y:hidden}
+.sankey-svg{display:block;width:100%;min-width:980px;height:100%}
+.sankey-svg .link{fill:none;stroke-opacity:.28;transition:stroke-opacity .15s}
+.sankey-svg .link:hover,.sankey-svg .link:focus{stroke-opacity:.72;outline:none}
+.sankey-svg .node rect{stroke:#fbfaf7;stroke-width:1px}
+.sankey-svg text{font-family:var(--font-body);font-size:11px;fill:var(--text)}
+.sankey-svg .secondary{fill:var(--muted);font-size:10px}
 @media (max-width:860px){.sun-wrap{grid-template-columns:1fr}}
 .prose{max-width:76ch}
 .prose p,.prose li{color:var(--text)}
@@ -191,13 +202,14 @@ footer{border-top:1px solid var(--border);color:var(--muted);font-size:var(--tex
   <!-- CHARTS -->
   <section class="view" id="v-charts" aria-labelledby="t-ch">
     <h2 id="t-ch">Charts</h2>
-    <p class="lede">How the corpus is distributed and how closely the booklet agrees with the dictionary. Click a heat-map cell to open those terms in the comparison table.</p>
+    <p class="lede">How the corpus is distributed and how closely the booklet agrees with the dictionary. Use the linked views to compare sections and translation overlap, then select a result arc or Sankey flow to inspect the underlying terms.</p>
     <div class="panel" style="margin-top:var(--space-4)"><h4>Sunburst: part → section → dictionary result</h4><p>The 1,552 unique booklet terms, broken down ring by ring: booklet part, then section, then whether the dictionary agrees. Click a part or section to zoom in and show the next ring, click the centre to zoom out, and click a result arc to open those terms in the glossary.</p>
       <div class="sun-wrap"><svg class="sun-svg" id="sun" role="img" aria-label="Sunburst of booklet terms by part, section and dictionary comparison result"></svg>
       <div class="sun-side"><div class="crumb" id="sun-crumb"></div><div class="sun-info" id="sun-info"></div>
       <ul class="sun-key" id="sun-key"></ul></div></div></div>
     <div class="panel" style="margin-top:var(--space-4)"><h4>Entries per section</h4><p>All 1,757 booklet entries, split into first occurrences and repeats.</p><div class="chartbox tall"><canvas id="ch-sec" aria-label="Entries per section bar chart" role="img"></canvas></div></div>
-    <div class="panel" style="margin-top:var(--space-4)"><h4>Section × comparison heat map</h4><p>Number of unique shared terms in each section with each comparison result.</p><div class="tablewrap"><table class="heat" id="ch-heat"></table></div></div>
+    <div class="panel" style="margin-top:var(--space-4)"><h4>Character-overlap matrix</h4><p>Chinese-character similarity for unique matched terms, using the best pairing between available booklet and dictionary renderings. Each cell shows a count and its percentage of that section’s matches.</p><p class="matrix-summary" id="ch-overlap-summary"></p><div class="tablewrap"><table class="heat" id="ch-overlap"></table></div></div>
+    <div class="panel" style="margin-top:var(--space-4)"><h4>Sankey: section → dictionary result</h4><p>How the 495 uniquely matched booklet terms flow from each booklet section into the four dictionary-comparison outcomes. Link width represents term count; click a flow to inspect those terms.</p><div class="sankeybox"><svg class="sankey-svg" id="ch-sankey" role="img" aria-label="Sankey diagram showing matched glossary terms flowing from booklet sections to dictionary comparison results"></svg></div></div>
   </section>
 
   <!-- ABOUT -->
@@ -221,6 +233,9 @@ footer{border-top:1px solid var(--border);color:var(--muted);font-size:var(--tex
       <li><span class="chip c-partial">Partly similar</span> at least 30% of characters are shared.</li>
       <li><span class="chip c-different">Different</span> anything else.</li>
     </ul>
+    <h3>Character overlap</h3>
+    <p>The character-overlap matrix compares the unique Chinese characters in each rendered term using the Sørensen–Dice coefficient: <code>2 × shared characters ÷ total characters in both renderings</code>. For entries with alternative renderings, the highest-scoring booklet–dictionary pair is used. Resulting scores are grouped into 100%, 75–99%, 50–74%, 25–49%, 1–24%, and 0% bands.</p>
+    <p>The Sankey diagram includes uniquely matched terms only. It shows how each booklet section distributes across Same, Overlapping, Partly similar, and Different outcomes; flow width is the number of terms.</p>
     <h3>Limitations</h3>
     <ul>
       <li>Labels are automatic and need human review before they are cited.</li>
@@ -339,7 +354,6 @@ let chartsDone=false;
 function renderCharts(){
   if(chartsDone||!window.Chart)return;chartsDone=true;try{renderSunburst()}catch(e){console.error(e)}
   Chart.defaults.font.family="'Satoshi','Noto Sans TC',sans-serif";Chart.defaults.color='#5f6a6c';
-  const u=S.g.filter(r=>!r[F.dup]);const ks=['same','overlap','partial','different'];
   const secs=[...new Set(S.g.map(r=>r[F.sec]))];
   const totals=new Map(secs.map(s=>[s,S.g.filter(r=>r[F.sec]===s).length]));
   const rankedSecs=[...secs].sort((a,b)=>totals.get(b)-totals.get(a)||a.localeCompare(b,'en',{sensitivity:'base'}));
@@ -347,13 +361,121 @@ function renderCharts(){
     {label:'First occurrence',data:rankedSecs.map(s=>S.g.filter(r=>r[F.sec]===s&&!r[F.dup]).length),backgroundColor:'#1d5c63'},
     {label:'Repeat occurrence',data:rankedSecs.map(s=>S.g.filter(r=>r[F.sec]===s&&r[F.dup]).length),backgroundColor:'#c08a2a'}]},
     options:{indexAxis:'y',maintainAspectRatio:false,scales:{x:{stacked:true},y:{stacked:true,grid:{display:false},ticks:{autoSkip:false}}},plugins:{legend:{position:'bottom'}}}});
-  // heat map
-  const max=Math.max(...secs.flatMap(s=>ks.map(k=>u.filter(r=>r[F.sec]===s&&r[F.cmp]===k).length)));
-  const shade=(k,v)=>{if(!v)return'';const a=(0.12+0.78*v/max).toFixed(2);const c=COL[k];const rgb=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)).join(',');return`background:rgba(${rgb},${a});color:${v/max>.5?'#fff':'#1f2a2e'}`};
-  $('#ch-heat').innerHTML=`<thead><tr><th>Section</th>${ks.map(k=>`<th>${LBL[k]}</th>`).join('')}<th>Shared</th></tr></thead><tbody>${
-    secs.map(s=>{const c=ks.map(k=>u.filter(r=>r[F.sec]===s&&r[F.cmp]===k).length);const t=c.reduce((a,b)=>a+b,0);
-    return `<tr><td>${esc(s)}</td>${c.map((v,i)=>`<td class="cell" style="${shade(ks[i],v)}" data-s="${esc(s)}" data-k="${ks[i]}" tabindex="0" aria-label="${esc(s)}, ${LBL[ks[i]]}: ${v}">${v||'·'}</td>`).join('')}<td class="num">${t}</td></tr>`}).join('')}</tbody>`;
-  $('#ch-heat').querySelectorAll('td.cell').forEach(td=>{const go=()=>{S.cmpOn=new Set([td.dataset.k]);$('#c-sec').value=td.dataset.s;$('#c-q').value='';S.cPage=1;renderLegend();show('compare')};td.onclick=go;td.onkeydown=e=>{if(e.key==='Enter')go()}});
+  renderOverlapMatrix();
+  renderSankey();
+}
+
+/* ---------- character overlap ---------- */
+function chineseChars(value){
+  return new Set(String(value??'').match(/[\u3400-\u9fff]/g)||[]);
+}
+
+function characterOverlap(row){
+  const booklet=[row[F.zh],...(row[F.vars]||'').split(' | ')].filter(Boolean);
+  const dictionary=(row[F.dzh]||'').split(' | ').filter(Boolean);
+  let best=0;
+  for(const a of booklet){
+    const ac=chineseChars(a);
+    if(!ac.size)continue;
+    for(const b of dictionary){
+      const bc=chineseChars(b);
+      if(!bc.size)continue;
+      let shared=0;
+      for(const char of ac)if(bc.has(char))shared++;
+      best=Math.max(best,Math.round(200*shared/(ac.size+bc.size)));
+    }
+  }
+  return best;
+}
+
+function renderOverlapMatrix(){
+  const bands=[
+    ['100%',v=>v===100],
+    ['75–99%',v=>v>=75&&v<100],
+    ['50–74%',v=>v>=50&&v<75],
+    ['25–49%',v=>v>=25&&v<50],
+    ['1–24%',v=>v>0&&v<25],
+    ['0%',v=>v===0]
+  ];
+  const rows=S.g.filter(r=>!r[F.dup]&&r[F.dzh]).map(r=>({section:r[F.sec],score:characterOverlap(r)}));
+  const bySection=new Map();
+  for(const row of rows){
+    if(!bySection.has(row.section))bySection.set(row.section,[]);
+    bySection.get(row.section).push(row.score);
+  }
+  const matrix=[...bySection].map(([section,scores])=>({
+    section,
+    total:scores.length,
+    counts:bands.map(([,test])=>scores.filter(test).length)
+  })).sort((a,b)=>b.total-a.total||a.section.localeCompare(b.section));
+  const overall=bands.map(([,test])=>rows.filter(row=>test(row.score)).length);
+  const strong=overall[0]+overall[1];
+  const noOverlap=overall[overall.length-1];
+  const top=matrix[0];
+  $('#ch-overlap-summary').innerHTML=`Across ${rows.length} uniquely matched terms, <b>${strong}</b> (${Math.round(100*strong/rows.length)}%) have at least 75% character overlap and <b>${noOverlap}</b> have none. The largest matched section is <b>${esc(top.section)}</b> with ${top.total} terms.`;
+  $('#ch-overlap').innerHTML=`<thead><tr><th>Section</th>${bands.map(([label])=>`<th>${label}</th>`).join('')}<th>Matched</th></tr></thead><tbody>${
+    matrix.map(row=>`<tr><td>${esc(row.section)}</td>${row.counts.map((count,i)=>{
+      const pct=row.total?Math.round(100*count/row.total):0;
+      const style=count?`background:rgba(29,92,99,${(.08+.72*pct/100).toFixed(2)});color:${pct>=50?'#fff':'#1f2a2e'}`:'';
+      return `<td class="matrix-cell" style="${style}" title="${esc(row.section)}, ${bands[i][0]}: ${count} of ${row.total} (${pct}%)">${count||'·'}${count?`<small>${pct}%</small>`:''}</td>`;
+    }).join('')}<td class="num">${row.total}</td></tr>`).join('')}</tbody>`;
+}
+
+/* ---------- Sankey ---------- */
+function renderSankey(){
+  const svg=d3.select('#ch-sankey');
+  if(!window.d3||!d3.sankey){
+    svg.append('text').attr('x',20).attr('y',30).text('Sankey library could not be loaded.');
+    return;
+  }
+  const matched=S.g.filter(r=>!r[F.dup]&&r[F.cmp]);
+  const results=['same','overlap','partial','different'];
+  const totals=new Map();
+  for(const row of matched)totals.set(row[F.sec],(totals.get(row[F.sec])||0)+1);
+  const sections=[...totals.keys()].sort((a,b)=>totals.get(b)-totals.get(a)||a.localeCompare(b));
+  const nodes=[
+    ...sections.map(section=>({id:'section:'+section,label:section,type:'section',count:totals.get(section)})),
+    ...results.map(result=>({id:'result:'+result,label:LBL[result],type:'result',key:result,count:matched.filter(r=>r[F.cmp]===result).length}))
+  ];
+  const links=[];
+  for(const section of sections)for(const result of results){
+    const value=matched.filter(r=>r[F.sec]===section&&r[F.cmp]===result).length;
+    if(value)links.push({source:'section:'+section,target:'result:'+result,value,section,result});
+  }
+  const width=1200,height=Math.max(780,sections.length*30+80);
+  svg.attr('viewBox',`0 0 ${width} ${height}`).attr('height',height).selectAll('*').remove();
+  const graph=d3.sankey().nodeId(d=>d.id).nodeWidth(14).nodePadding(6)
+    .nodeSort(null).nodeAlign(d3.sankeyJustify).extent([[240,24],[1000,height-24]])({nodes,links});
+  const nodeColor=d=>d.type==='result'?COL[d.key]:'#1d5c63';
+  const link=svg.append('g').attr('class','links').selectAll('path').data(graph.links).join('path')
+    .attr('class','link').attr('tabindex',0).attr('role','button')
+    .attr('d',d3.sankeyLinkHorizontal()).attr('stroke',d=>COL[d.target.key])
+    .attr('stroke-width',d=>Math.max(1,d.width))
+    .attr('aria-label',d=>`${d.section} to ${LBL[d.result]}: ${d.value} terms`);
+  link.append('title').text(d=>`${d.section} → ${LBL[d.result]}: ${d.value} terms`);
+  const openFlow=(section,result)=>{
+    $('#g-q').value='';$('#g-sec').value=section;$('#g-cmp').value=result;
+    $('#g-var').checked=false;$('#g-dup').checked=true;S.gPage=1;show('glossary');
+  };
+  link.on('click',(event,d)=>openFlow(d.section,d.result))
+    .on('keydown',(event,d)=>{if(event.key==='Enter'||event.key===' ')openFlow(d.section,d.result)});
+  const node=svg.append('g').attr('class','nodes').selectAll('g').data(graph.nodes).join('g')
+    .attr('class','node').attr('tabindex',0).attr('role','button');
+  node.append('rect').attr('x',d=>d.x0).attr('y',d=>d.y0).attr('height',d=>Math.max(1,d.y1-d.y0))
+    .attr('width',d=>d.x1-d.x0).attr('fill',nodeColor);
+  node.append('title').text(d=>d.type==='result'?`${d.label}: ${d.count} matched terms`:`${d.label}: ${d.count} matched terms`);
+  node.append('text').attr('x',d=>d.type==='section'?d.x0-8:d.x1+8)
+    .attr('y',d=>(d.y0+d.y1)/2).attr('dy','.35em')
+    .attr('text-anchor',d=>d.type==='section'?'end':'start')
+    .text(d=>d.type==='result'?`${d.label} · ${d.count}`:(d.label.length>35?d.label.slice(0,34)+'…':d.label));
+  node.on('click',(event,d)=>{
+    if(d.type==='result')openFlow('',d.key);
+    else openFlow(d.label,'any');
+  }).on('keydown',(event,d)=>{
+    if(event.key!=='Enter'&&event.key!==' ')return;
+    if(d.type==='result')openFlow('',d.key);
+    else openFlow(d.label,'any');
+  });
 }
 
 
