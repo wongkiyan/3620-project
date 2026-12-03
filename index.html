@@ -89,9 +89,9 @@ td.num{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-5)}
 .card h4{margin:0 0 var(--space-3);font-size:var(--text-base)}
 .card ul{list-style:none;margin:0;padding:0}
-.card li{display:flex;justify-content:space-between;gap:var(--space-3);padding:var(--space-2) 0;border-top:1px dashed var(--divider);font-size:var(--text-sm)}
-.card li .z{font-family:var(--font-zh);font-size:var(--text-base)}
-.card li .s{color:var(--muted);font-size:var(--text-xs);text-align:right}
+.card li{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:var(--space-3);padding:var(--space-2) 0;border-top:1px dashed var(--divider);font-size:var(--text-sm)}
+.card li .z{font-family:var(--font-zh);font-size:var(--text-base);white-space:nowrap}
+.card li .s{color:var(--muted);font-size:var(--text-xs);text-align:right;min-width:0;overflow-wrap:anywhere}
 .card .dict{margin-top:var(--space-3);padding:var(--space-2) var(--space-3);background:var(--primary-soft);border-radius:8px;font-size:var(--text-sm)}
 .card .dict .z{font-family:var(--font-zh)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:var(--space-4)}
@@ -123,6 +123,12 @@ td.num{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
 .treemap-svg rect{transition:opacity .15s,stroke-width .15s}
 .treemap-svg g:hover rect,.treemap-svg g:focus rect{opacity:.82;stroke:var(--text);stroke-width:1.5px}
 .treemap-svg text{pointer-events:none;font-family:var(--font-body)}
+.report-figure{margin:0}
+.report-chartbox{height:300px}
+.report-chart{display:block;width:100%;height:100%}
+.report-chart text{font-family:var(--font-body)}
+.report-chart .axis text{fill:var(--muted);font-size:11px}
+.report-chart .axis path,.report-chart .axis line{stroke:var(--border)}
 .sankeybox{overflow-x:auto;overflow-y:visible}
 .sankey-svg{display:block;width:100%;min-width:980px;height:auto}
 .sankey-svg .link{fill:none;stroke-opacity:.28;transition:stroke-opacity .15s}
@@ -158,6 +164,7 @@ footer{border-top:1px solid var(--border);color:var(--muted);font-size:var(--tex
       <button role="tab" data-view="variants" aria-selected="false">Variant renderings 變體譯文</button>
       <button role="tab" data-view="charts" aria-selected="false">Charts 圖表</button>
       <button role="tab" data-view="about" aria-selected="false">Method 方法</button>
+      <button role="tab" data-view="report" aria-selected="false">Learning report 學習報告</button>
     </nav>
   </div>
 </header>
@@ -265,6 +272,71 @@ footer{border-top:1px solid var(--border);color:var(--muted);font-size:var(--tex
     </ul>
     </div>
   </section>
+
+  <!-- ENGLISH LEARNING REPORT -->
+  <section class="view" id="v-report" aria-labelledby="t-r">
+    <div class="prose">
+      <h2 id="t-r">English Learning Report</h2>
+      <p class="lede">A bilingual medical glossary designed to make unfamiliar terminology easier to find, compare, and understand.</p>
+
+      <h3>1. Origin</h3>
+      <p>This project began with two audiences in mind. Chinese-speaking migrants can struggle with English medical terminology and may leave an appointment unsure about their diagnosis, its seriousness, or the next step. Medical students also need dependable bilingual terminology for reading and academic writing. I wanted to bring those needs together in one practical, searchable reference.</p>
+
+      <h3>2. Background</h3>
+      <p>The project combines a patient-facing glossary booklet with a technical medical dictionary. Each source is useful on its own, but neither makes it easy to see how everyday booklet translations relate to formal dictionary entries. Turning both into a searchable web corpus made those relationships visible and comparable.</p>
+
+      <h3>3. Gap</h3>
+      <p>The source files are largely static and separate. A reader can search the booklet or the dictionary, but cannot quickly tell whether the two agree, use overlapping wording, or attach different meanings to the same English term. The project fills that gap by matching the sources, surfacing translation variants, and showing dictionary coverage through an understandable interface.</p>
+
+      <h3>4. Questions</h3>
+      <p>The project asked four main questions:</p>
+      <ul>
+        <li>Which English terms are translated in more than one way?</li>
+        <li>Where do the booklet and dictionary agree or diverge?</li>
+        <li>Which booklet sections are well covered by the dictionary?</li>
+        <li>Can search, filters, and visual summaries make terminology lookup faster and clearer?</li>
+      </ul>
+      <p>Examples such as <i>Nausea</i> (噁心, 惡心, 嘔吐), <i>Symptoms</i> (癥狀, 徵狀), and <i>Depression</i> (情緒低落/抑鬱症, 抑鬱, 憂鬱) show why a simple one-to-one bilingual list is not always enough.</p>
+
+      <h3>5. Method</h3>
+      <p>I used AI-assisted extraction to convert the booklet PDF and dictionary spreadsheets into structured records. I then cleaned the data, grouped repeated English headwords, preserved section and page information, and removed duplicate rendering rows from the variant summaries.</p>
+      <p>English terms were normalised and matched across sources. Each match was labelled Same, Overlapping, Partly similar, or Different. I built the interface as a static website with search, filters, actionable summary cards, a side-by-side comparison table, variant-rendering cards, an English/Chinese interface switch, and interactive charts. AI accelerated the extraction, coding, wording, translation, and design iteration; every generated result still required checking against the source data.</p>
+
+      <h3>6. Analysis</h3>
+      <p>The corpus contains 1,757 booklet records, 1,552 unique English terms, and 205 additional repeat occurrences across 28 sections. Of the unique terms, 495 appear in both sources; 79 have more than one Chinese rendering in the booklet.</p>
+      <p>Among the 495 matched terms, 252 are Same, 45 Overlapping, 120 Partly similar, and 78 Different. The other 1,057 unique booklet terms were not found in the dictionary. This suggests that the dictionary is valuable for technical vocabulary but does not fully cover patient-facing wording.</p>
+    </div>
+
+    <div class="grid2">
+      <figure class="panel report-figure">
+        <h4>Booklet coverage</h4>
+        <p>From all booklet records to unique headwords and dictionary matches.</p>
+        <div class="report-chartbox"><svg class="report-chart" id="report-coverage" role="img" aria-label="Bar chart of booklet records, unique English terms, dictionary matches, and Same matches"></svg></div>
+      </figure>
+      <figure class="panel report-figure">
+        <h4>Dictionary agreement</h4>
+        <p>How the 495 matched terms are distributed across the four comparison labels.</p>
+        <div class="report-chartbox"><svg class="report-chart" id="report-agreement" role="img" aria-label="Donut chart of dictionary agreement labels"></svg></div>
+      </figure>
+    </div>
+
+    <div class="prose" style="margin-top:var(--space-6)">
+      <p>The Charts section supports deeper exploration of the numbers in two ways. The sunburst keeps the hierarchy visible: users can move from booklet part to section and then to the dictionary comparison result. This makes it possible to see whether a section is dominated by Same, Overlapping, Partly similar, Different, or missing dictionary entries. The treemap answers a different question by combining volume and quality. Each block is sized by the section’s total entries, while its shade represents the percentage of unique terms found in the dictionary, so large but lightly shaded blocks reveal sections with many entries but limited dictionary coverage.</p>
+      <p>The Sankey diagram shows how the 495 matched terms move from individual sections into the four agreement categories. A wide flow means that many terms from that section received the same comparison result, while several narrow flows show a section with more mixed agreement. This helps users identify where the dictionary closely follows the booklet and where translations become less consistent. The section bar chart adds a separate perspective by distinguishing first occurrences from repeat occurrences, showing which sections contribute most to the repeated vocabulary problem.</p>
+      <p>Read together, the charts show that dictionary coverage is uneven and that translation agreement is a spectrum. A source can be useful without being equivalent, and one English medical term can have several defensible Chinese renderings. The interactive controls let users move from a high-level conclusion to the exact records behind it, making the charts part of the research argument rather than decoration.</p>
+
+      <p style="margin-top:var(--space-5)"><button type="button" class="btn ghost" id="report-open-charts">Explore the interactive charts</button></p>
+
+      <h3>7. Conclusion</h3>
+      <p>I created a working bilingual corpus that goes beyond a plain word list. Users can search and filter terms, compare translations side by side, identify alternative renderings, understand corpus coverage, and move from visual summaries to the underlying records. The project meets the original goal of making practical medical terminology easier to access for both patients and students.</p>
+
+      <h3>8. Reflection</h3>
+      <p>The biggest lesson was that bilingual equivalence is rarely a simple match. Word choice changes with context, technical precision, regional usage, and the intended audience. Cleaning repeated terms and alternative renderings was more difficult than building the interface because the same English term can map to several defensible Chinese translations.</p>
+      <p>I also learned to simplify the design around user questions. A chart only helps when it produces a clear conclusion without becoming visually crowded. In another iteration, I would define the matching rules earlier, validate a sample with translators or healthcare users, test the mobile layout sooner, and begin user testing before adding so many views.</p>
+      <p>AI was effective for extracting and restructuring data, generating code, suggesting translations, and rapidly iterating on the interface. It could not independently guarantee medical or linguistic accuracy, resolve every ambiguous meaning, or decide which presentation would be clearest to real users. Those decisions required human review and repeated comparison with the original sources.</p>
+      <p>The website still has room to grow. A future version could incorporate additional data files, such as patient-education materials, specialty glossaries, terminology standards, and other regional medical resources. More sources would broaden vocabulary coverage, reveal whether translation variants are widespread, and make comparisons more reliable. Each new source should also include clear provenance and licensing information.</p>
+    </div>
+  </section>
 </main>
 <div class="sun-tip" id="sun-tip" role="tooltip"></div>
 <div class="sun-tip" id="treemap-tip" role="tooltip"></div>
@@ -309,7 +381,7 @@ const TEXT={
     previousPage:'Previous page',nextPage:'Next page',repeatOf:'repeat of {id}',variantsChip:'variants',sourceTypo:'source typo?',
     allRenderings:'All renderings:',noEntries:'No entries match. Try a shorter search or clear the filters.',
     sharedTermsShown:'{n} shared terms shown',matched:'matched:',also:'Also:',noShared:'No shared terms match these filters.',
-    variantCount:'{n} terms with more than one Chinese rendering in the booklet',occurrences:'· {n} occurrences',dictionary:'Dictionary:',
+    variantCount:'{n} terms with more than one Chinese rendering in the booklet',renderingsOccurrences:'{renderings} renderings · {occurrences} occurrences',occurrences:'· {n} occurrences',occurrenceCount:'{n} occurrences',dictionary:'Dictionary:',
     noVariantMatches:'No repeated terms match.',kpiBooklet:'booklet entries',kpiSections:'sections',kpiBoth:'terms in both sources',
     kpiVariants:'terms with variant renderings',kpiHint:'Details appear in Booklet vs Dictionary 對照',
     firstOccurrence:'First occurrence',repeatOccurrence:'Repeat occurrence',allTerms:'All terms',part1:'Part 1',part2:'Part 2',commonMedical:'Common medical',cancer:'Cancer',termCount:'{n} terms · {pct}% of all',
@@ -346,7 +418,7 @@ const TEXT={
     previousPage:'上一頁',nextPage:'下一頁',repeatOf:'重複自 {id}',variantsChip:'變體譯文',sourceTypo:'原文可能拼寫錯誤？',
     allRenderings:'所有譯文：',noEntries:'沒有符合條件的條目。請嘗試較短的搜尋字詞或清除篩選。',
     sharedTermsShown:'顯示 {n} 個共同詞彙',matched:'匹配：',also:'另作：',noShared:'沒有符合這些篩選條件的共同詞彙。',
-    variantCount:'詞彙冊中有 {n} 個 English 詞彙具有多於一種中文譯文',occurrences:'出現{n}次',dictionary:'詞典：',
+    variantCount:'詞彙冊中有 {n} 個 English 詞彙具有多於一種中文譯文',renderingsOccurrences:'{renderings} 種譯文 · 出現{occurrences}次',occurrences:'出現{n}次',occurrenceCount:'出現{n}次',dictionary:'詞典：',
     noVariantMatches:'沒有符合條件的變體譯文詞彙。',kpiBooklet:'詞彙冊條目',kpiSections:'章節',kpiBoth:'雙來源共同詞彙',
     kpiVariants:'具有變體譯文的詞彙',kpiHint:'詳細資料見 Booklet vs Dictionary 對照',
     firstOccurrence:'首次出現',repeatOccurrence:'重複出現',allTerms:'所有詞彙',part1:'第 1 部分',part2:'第 2 部分',commonMedical:'一般醫學',cancer:'癌症',termCount:'{n} 個詞彙 · 佔全部 {pct}%',
@@ -451,9 +523,19 @@ function renderV(){
   let list=[...groups.values()].filter(g=>(!od||g[0][F.dzh])&&(!q||g.some(r=>r[F.en].toLowerCase().includes(q)||r[F.zh].includes(q)||r[F.dzh].includes(q))));
   list.sort((a,b)=>b.length-a.length||a[0][F.en].localeCompare(b[0][F.en]));
   $('#v-count').textContent=tf('variantCount',{n:list.length});
-  $('#v-cards').innerHTML=list.map(g=>`<article class="card"><h4>${esc(g[0][F.en])} <span class="sec">${tf('occurrences',{n:g.length})}</span></h4><ul>${
-    g.map(r=>`<li><span class="z">${esc(r[F.zh])}</span><span class="s">${esc(r[F.sec])} · p.${r[F.page]}<br>${r[F.id]}</span></li>`).join('')}</ul>${
-    g[0][F.dzh]?`<div class="dict">${tr('dictionary')} <span class="z">${esc(g[0][F.dzh].split(' | ').join(' ／ '))}</span></div>`:''}</article>`).join('')||`<p class="empty">${tr('noVariantMatches')}</p>`;
+  $('#v-cards').innerHTML=list.map(g=>{
+    const renderings=new Map();
+    for(const row of g){
+      if(!renderings.has(row[F.zh]))renderings.set(row[F.zh],[]);
+      renderings.get(row[F.zh]).push(row);
+    }
+    return `<article class="card"><h4>${esc(g[0][F.en])} <span class="sec">${tf('renderingsOccurrences',{renderings:renderings.size,occurrences:g.length})}</span></h4><ul>${
+      [...renderings].map(([zh,rows])=>{
+        const sections=[...new Set(rows.map(r=>r[F.sec]))].join(' · ');
+        return `<li title="${esc(sections)}" aria-label="${esc(zh)}, ${esc(sections)}"><span class="z">${esc(zh)}</span><span class="s">${esc(sections)}</span></li>`;
+      }).join('')}</ul>${
+    g[0][F.dzh]?`<div class="dict">${tr('dictionary')} <span class="z">${esc(g[0][F.dzh].split(' | ').join(' ／ '))}</span></div>`:''}</article>`;
+  }).join('')||`<p class="empty">${tr('noVariantMatches')}</p>`;
   writeHash();
 }
 
@@ -655,12 +737,58 @@ function renderSunburst(){
   info(root);
 }
 
+/* ---------- learning report ---------- */
+function renderReport(){
+  if(!window.d3||!S.g.length)return;
+
+  const coverage=[
+    {label:'Booklet records',value:S.g.length,color:'#1d5c63'},
+    {label:'Unique English terms',value:S.g.filter(r=>!r[F.dup]).length,color:'#397b82'},
+    {label:'Dictionary matches',value:S.g.filter(r=>!r[F.dup]&&r[F.cmp]).length,color:'#2d6aa0'},
+    {label:'Same matches',value:S.g.filter(r=>!r[F.dup]&&r[F.cmp]==='same').length,color:'#2f7a4f'}
+  ];
+  const width=720,height=300,margin={top:20,right:40,bottom:45,left:150};
+  const svg=d3.select('#report-coverage').attr('viewBox',`0 0 ${width} ${height}`);svg.selectAll('*').remove();
+  const x=d3.scaleLinear().domain([0,d3.max(coverage,d=>d.value)]).nice().range([margin.left,width-margin.right]);
+  const y=d3.scaleBand().domain(coverage.map(d=>d.label)).range([margin.top,height-margin.bottom]).padding(.25);
+  svg.append('g').attr('class','axis').attr('transform',`translate(0,${height-margin.bottom})`).call(d3.axisBottom(x).ticks(6));
+  svg.append('g').attr('class','axis').attr('transform',`translate(${margin.left},0)`).call(d3.axisLeft(y).tickSize(0));
+  svg.selectAll('rect').data(coverage).join('rect')
+    .attr('x',margin.left).attr('y',d=>y(d.label)).attr('height',y.bandwidth())
+    .attr('width',d=>x(d.value)-margin.left).attr('rx',5).attr('fill',d=>d.color);
+  svg.selectAll('text.value').data(coverage).join('text').attr('class','value')
+    .attr('x',d=>x(d.value)+8).attr('y',d=>y(d.label)+y.bandwidth()/2)
+    .attr('dy','.35em').attr('fill','#1f2a2e').attr('font-size','12').attr('font-weight','700')
+    .text(d=>d.value.toLocaleString());
+
+  const matched=S.g.filter(r=>!r[F.dup]&&r[F.cmp]);
+  const agreement=['same','overlap','partial','different'].map(key=>({key,label:LBL[key],value:matched.filter(r=>r[F.cmp]===key).length}));
+  const agreementSvg=d3.select('#report-agreement').attr('viewBox','0 0 720 300');agreementSvg.selectAll('*').remove();
+  const pie=d3.pie().value(d=>d.value).sort(null)(agreement);
+  const arc=d3.arc().innerRadius(72).outerRadius(112);
+  const center=agreementSvg.append('g').attr('transform','translate(200,150)');
+  center.selectAll('path').data(pie).join('path')
+    .attr('d',arc).attr('fill',d=>COL[d.data.key]).attr('stroke','#fbfaf7').attr('stroke-width',2)
+    .attr('cursor','pointer').on('click',(event,d)=>{
+      $('#c-q').value='';$('#c-sec').value='';S.cmpOn=new Set([d.data.key]);S.cPage=1;
+      renderLegend();show('compare');
+    })
+    .append('title').text(d=>`${d.data.label}: ${d.data.value}`);
+  center.append('text').attr('text-anchor','middle').attr('dy','-.1em').attr('font-size','30').attr('font-weight','700').text(matched.length.toLocaleString());
+  center.append('text').attr('text-anchor','middle').attr('dy','1.5em').attr('fill','#5f6a6c').attr('font-size','12').text('matched terms');
+  const legend=agreementSvg.append('g').attr('transform','translate(390,82)');
+  const rows=legend.selectAll('g').data(agreement).join('g').attr('transform',(d,i)=>`translate(0,${i*42})`);
+  rows.append('rect').attr('width',14).attr('height',14).attr('rx',3).attr('fill',d=>COL[d.key]);
+  rows.append('text').attr('x',24).attr('y',12).attr('font-size','13').attr('fill','#1f2a2e').text(d=>d.label);
+  rows.append('text').attr('x',280).attr('y',12).attr('text-anchor','end').attr('font-size','13').attr('fill','#5f6a6c').text(d=>d.value);
+}
+
 /* ---------- nav ---------- */
 function show(v){
   S.view=v;document.querySelectorAll('.view').forEach(s=>s.classList.toggle('active',s.id==='v-'+v));
-  $('#lang-switch').hidden=v==='about';
+  $('#lang-switch').hidden=v==='about'||v==='report';
   document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.view===v));
-  ({glossary:renderG,compare:renderC,variants:renderV,charts:()=>{renderCharts();writeHash()},about:writeHash})[v]();
+  ({glossary:renderG,compare:renderC,variants:renderV,charts:()=>{renderCharts();writeHash()},about:writeHash,report:()=>{renderReport();writeHash()}})[v]();
   window.scrollTo({top:0});
 }
 
@@ -736,7 +864,7 @@ function initialiseData(d){
   S.gResultsVisible=v==='glossary'&&['q','sec','cmp','var','dup'].some(key=>h.has(key));
   if(v==='compare'){$('#c-q').value=h.get('q')||'';$('#c-sec').value=h.get('sec')||''}
   if(v==='variants'){$('#v-q').value=h.get('q')||'';$('#v-dict').checked=h.get('dict')==='1'}
-  show(['glossary','compare','variants','charts','about'].includes(v)?v:'glossary');
+  show(['glossary','compare','variants','charts','about','report'].includes(v)?v:'glossary');
 }
 
 try{
@@ -750,6 +878,7 @@ try{
 
 document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.view));
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>applyLanguage(b.dataset.lang));
+$('#report-open-charts').onclick=()=>show('charts');
 let t;const deb=f=>()=>{clearTimeout(t);t=setTimeout(f,150)};
 ['#g-q'].forEach(s=>$(s).addEventListener('input',deb(()=>{S.gMode='all';S.gResultsVisible=true;S.gPage=1;renderG()})));
 ['#g-sec','#g-cmp','#g-var','#g-dup'].forEach(s=>$(s).addEventListener('change',()=>{S.gMode='all';S.gResultsVisible=true;S.gPage=1;renderG()}));

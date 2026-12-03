@@ -1,1 +1,5 @@
 .DS_Store
+.presentation-assets/
+.presentation-build/
+.presentation-output/
+.codex-finalizer/
